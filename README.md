@@ -1,18 +1,14 @@
-# governed-write-boundary
+# Governing writes at the application boundary
 
-A minimal, runnable demonstration of why AI-built apps fail in production — and of the fix:
-put identity, permissions, approval gates, and audit logging in the **runtime boundary**
-around the app, not in the app code itself.
+Follow a request to issue an account credit through identity checks,
+permission checks, human approval and an audit log. The example places
+these controls around the application in a shared runtime.
 
 ## The problem
 
-Ask a coding agent for "a support console with a button that issues an account credit" and it
-will build exactly that: a working endpoint that UPDATEs production rows and moves real money
-the instant anyone calls it. The model isn't the weak link — the code is fine. What's missing
-is everything *around* the code: who is allowed to click, whether a human signs off on a
-mutating write, and any record of what happened. The agent never adds that boundary because
-it was never in the prompt, and prompt instructions are guidance the model can override, not
-enforcement.
+A support console can implement a credit operation correctly and still
+leave basic questions unanswered. Who may request the credit? Who must
+approve it? How can an operator verify what happened later?
 
 The durable answer is to make the boundary a property of the platform the app runs on:
 credentials scoped server-side, access via shared permission groups, and writes gated and
@@ -30,7 +26,7 @@ the same pattern from scratch, in ~300 lines, so you can see exactly what the bo
   gate that holds every mutating write for a human decision, and a central audit log.
 - `demo.py` — runs both apps in-process and prints the contrast, ending with the audit trail.
 
-## CODE MAP
+## Code map
 
 | File | Responsibility |
 |------|----------------|
@@ -43,22 +39,7 @@ the same pattern from scratch, in ~300 lines, so you can see exactly what the bo
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    subgraph before [Ungoverned]
-        A[Any caller] -->|POST /credit| W1[apply_credit UPDATE] --> DB1[(accounts)]
-    end
-    subgraph after [Governed boundary]
-        B[Caller + token] --> ID[Identity resolution]
-        ID --> PG[Permission groups]
-        PG -->|allowed| GATE[Approval gate<br/>pending approval]
-        GATE -->|human approves| W2[apply_credit UPDATE] --> DB2[(accounts)]
-        ID --> LOG[(Audit log)]
-        PG --> LOG
-        GATE --> LOG
-        W2 --> LOG
-    end
-```
+![Governing writes at the application boundary · Architecture and data flow](docs/architecture.svg)
 
 ## Run
 
